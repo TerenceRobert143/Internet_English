@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internet English - Learn the Words</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+        }
+
+        /* Smooth transition for phonetic hints */
+        .phonetic-hint {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, opacity 0.3s ease, margin-top 0.3s ease;
+        }
+
+        /* Class added via JS to reveal hints */
+        .show-hints .phonetic-hint {
+            max-height: 100px;
+            opacity: 1;
+            margin-top: 0.5rem;
+        }
+
+        /* Card hover and active states */
+        .phrase-card {
+            transition: transform 0.1s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+        
+        .phrase-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .phrase-card:active {
+            transform: translateY(1px);
+        }
+
+        /* Pulsing effect when audio is playing */
+        .playing {
+            border-color: #3b82f6; /* Blue 500 */
+            background-color: #eff6ff; /* Blue 50 */
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.3);
+            transform: scale(0.98);
+        }
+
+        .playing .speaker-icon {
+            color: #3b82f6;
+            animation: pulse 1s infinite;
+        }
+
+        /* Highlight for individual words and headers when playing */
+        .playing-word {
+            background-color: #bfdbfe !important; /* blue-200 */
+            color: #1e3a8a !important; /* blue-900 */
+            transform: scale(1.05);
+            display: inline-block;
+            transition: all 0.2s ease;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-blue-200">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 p-2 rounded-lg text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                </div>
+                <div>
+                    <h1 id="header-title" onclick="playAudio('Internet English', 'header-title', event)" class="text-2xl font-bold text-slate-900 leading-tight cursor-pointer hover:text-blue-600 hover:bg-blue-50 px-2 -mx-2 rounded transition-colors inline-block">Internet English</h1><br>
+                    <p id="header-subtitle" onclick="playAudio('Learn the Words', 'header-subtitle', event)" class="text-sm font-semibold text-blue-600 cursor-pointer hover:text-blue-800 hover:bg-blue-50 px-2 -mx-2 rounded transition-colors inline-block mt-1">Learn the Words</p>
+                </div>
+            </div>
+            
+            <!-- Mobile Toggle Button for Sidebar -->
+            <button onclick="toggleMobileSidebar()" class="mt-4 sm:mt-0 lg:hidden flex items-center gap-2 bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-full text-sm font-semibold transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                Reading Tools
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-8 flex flex-col lg:flex-row gap-8 items-start relative">
+        
+        <!-- Main Content: Phrase Cards -->
+        <div class="flex-1 w-full" id="cards-container">
+            <div class="mb-6">
+                <h2 class="text-lg font-bold text-slate-700 mb-1">Click any phrase to listen and repeat.</h2>
+                <p class="text-slate-500 text-sm">Practicing these will help you sign up for websites and apps.</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4" id="phrase-list">
+                <!-- Cards will be dynamically injected here by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Sidebar: Reading Helpers -->
+        <aside id="reading-tools" class="hidden lg:block w-full lg:w-80 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sticky top-24 shrink-0 transition-all duration-300">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                    Reading Tools
+                </h3>
+                <button onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-slate-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+
+            <p class="text-sm text-slate-500 mb-6">Use these tools to make learning the words easier.</p>
+
+            <div class="space-y-4">
+                <!-- Tool 1: Show Pronunciation -->
+                <button id="btn-pronunciation" onclick="togglePronunciation()" class="w-full flex items-center justify-between p-4 rounded-xl border-2 border-slate-100 hover:border-blue-200 bg-slate-50 hover:bg-blue-50 transition-colors text-left group">
+                    <div>
+                        <div class="font-bold text-slate-800 group-hover:text-blue-700 transition-colors">Show Pronunciation</div>
+                        <div class="text-xs text-slate-500 mt-1">See how to read each word</div>
+                    </div>
+                    <div id="toggle-pro-icon" class="w-10 h-6 bg-slate-200 rounded-full relative transition-colors duration-300">
+                        <div class="w-4 h-4 bg-white rounded-full absolute top-1 left-1 shadow-sm transition-transform duration-300 transform"></div>
+                    </div>
+                </button>
+
+                <!-- Tool 2: Slow Audio -->
+                <button id="btn-slow" onclick="toggleSlowAudio()" class="w-full flex items-center justify-between p-4 rounded-xl border-2 border-slate-100 hover:border-blue-200 bg-slate-50 hover:bg-blue-50 transition-colors text-left group">
+                    <div>
+                        <div class="font-bold text-slate-800 group-hover:text-blue-700 transition-colors">Slow Audio</div>
+                        <div class="text-xs text-slate-500 mt-1">Listen to words slowly</div>
+                    </div>
+                    <div id="toggle-slow-icon" class="w-10 h-6 bg-slate-200 rounded-full relative transition-colors duration-300">
+                        <div class="w-4 h-4 bg-white rounded-full absolute top-1 left-1 shadow-sm transition-transform duration-300 transform"></div>
+                    </div>
+                </button>
+            </div>
+
+            <div class="mt-8 p-4 bg-yellow-50 border border-yellow-200 rounded-xl">
+                <div class="flex items-start gap-3">
+                    <span class="text-xl">💡</span>
+                    <p class="text-sm text-yellow-800 leading-relaxed">
+                        <strong>Tip:</strong> Click a word, listen to the voice, and try to repeat it out loud immediately!
+                    </p>
+                </div>
+            </div>
+        </aside>
+
+    </main>
+
+    <script>
+        // Data structure for the phrases
+        const phrases = [
+            {
+                id: 'p1',
+                text: "Create a username",
+                phonetic: "kree-AYT uh YOO-zer-naym",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-500"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
+                bgColor: "bg-indigo-100"
+            },
+            {
+                id: 'p2',
+                text: "Create a password",
+                phonetic: "kree-AYT uh PASS-werd",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-rose-500"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`,
+                bgColor: "bg-rose-100"
+            },
+            {
+                id: 'p3',
+                text: "Which country do you live in?",
+                phonetic: "WICH KUN-tree doo yoo LIV in?",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>`,
+                bgColor: "bg-emerald-100"
+            },
+            {
+                id: 'p4',
+                text: "When were you born?",
+                phonetic: "WEN wur yoo BORN?",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-amber-500"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`,
+                bgColor: "bg-amber-100"
+            },
+            {
+                id: 'p5',
+                text: "What's your gender?",
+                phonetic: "WUTS yor JEN-der?",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-purple-500"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>`,
+                bgColor: "bg-purple-100"
+            },
+            {
+                id: 'p6',
+                text: "What's your email?",
+                phonetic: "WUTS yor EE-mayl?",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-sky-500"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>`,
+                bgColor: "bg-sky-100"
+            }
+        ];
+
+        // State variables
+        let isSlowAudio = false;
+        let showPronunciation = false;
+
+        // Render the phrases to the DOM
+        function renderPhrases() {
+            const container = document.getElementById('phrase-list');
+            container.innerHTML = '';
+
+            phrases.forEach(phrase => {
+                const card = document.createElement('div');
+                card.className = `phrase-card w-full bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 text-left flex items-start sm:items-center gap-4 sm:gap-6 relative overflow-hidden group`;
+                card.id = phrase.id;
+
+                // Split the phrase into individual clickable words
+                const words = phrase.text.split(' ');
+                const clickableWordsHTML = words.map((word, index) => {
+                    const safeWord = word.replace(/'/g, "\\'"); // Escape quotes for the JS onclick function
+                    return `<span id="${phrase.id}-w${index}" class="word-clickable inline-block px-1 -mx-1 rounded cursor-pointer hover:bg-blue-100 hover:text-blue-800 transition-colors" onclick="playAudio('${safeWord}', '${phrase.id}-w${index}', event)">${word}</span>`;
+                }).join(' ');
+
+                const safeFullText = phrase.text.replace(/'/g, "\\'");
+
+                card.innerHTML = `
+                    <div class="${phrase.bgColor} p-3 sm:p-4 rounded-xl shrink-0">
+                        ${phrase.icon}
+                    </div>
+                    <div class="flex-1 pr-16">
+                        <h3 class="text-xl sm:text-2xl font-bold text-slate-800 flex flex-wrap gap-x-1 gap-y-1">
+                            ${clickableWordsHTML}
+                        </h3>
+                        <div class="phonetic-hint">
+                            <p class="text-sm font-semibold text-slate-500 flex items-center gap-2 mt-2">
+                                <span class="bg-slate-100 px-2 py-1 rounded-md border border-slate-200">🗣️ ${phrase.phonetic}</span>
+                            </p>
+                        </div>
+                    </div>
+                    <button onclick="playAudio('${safeFullText}', '${phrase.id}', event)" class="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition-all shadow-sm flex flex-col items-center justify-center focus:outline-none focus:ring-4 focus:ring-blue-200" title="Play Full Phrase">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="speaker-icon"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                    </button>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+
+        // Audio playing function utilizing Web Speech API
+        function playAudio(text, elementId, event) {
+            // Prevent triggering underlying elements if clicked
+            if (event) {
+                event.stopPropagation();
+            }
+
+            // Cancel any ongoing speech to prevent overlap
+            window.speechSynthesis.cancel();
+
+            // Setup speech utterance
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            
+            // Adjust rate based on the slow mode toggle
+            utterance.rate = isSlowAudio ? 0.5 : 0.9;
+            utterance.pitch = 1;
+
+            // UI Feedback: Highlight the active element
+            const element = document.getElementById(elementId);
+            
+            // Remove 'playing' classes from all other elements first
+            document.querySelectorAll('.playing').forEach(el => el.classList.remove('playing'));
+            document.querySelectorAll('.playing-word').forEach(el => el.classList.remove('playing-word'));
+            
+            // Add appropriate class based on whether a word/header or a full card was clicked
+            if (element) {
+                if (element.classList.contains('word-clickable') || elementId.startsWith('header')) {
+                    element.classList.add('playing-word');
+                } else {
+                    element.classList.add('playing');
+                }
+            }
+
+            // Remove visual feedback when audio finishes
+            utterance.onend = function() {
+                if (element) {
+                    element.classList.remove('playing', 'playing-word');
+                }
+            };
+            
+            // Handle interruption
+            utterance.onerror = function() {
+                if (element) {
+                    element.classList.remove('playing', 'playing-word');
+                }
+            }
+
+            // Speak
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Toggle Functions for the Tools
+        function togglePronunciation() {
+            showPronunciation = !showPronunciation;
+            const container = document.getElementById('cards-container');
+            const toggleIcon = document.getElementById('toggle-pro-icon');
+            
+            if (showPronunciation) {
+                container.classList.add('show-hints');
+                // Animate toggle switch to ON
+                toggleIcon.classList.replace('bg-slate-200', 'bg-blue-500');
+                toggleIcon.children[0].classList.add('translate-x-4');
+            } else {
+                container.classList.remove('show-hints');
+                // Animate toggle switch to OFF
+                toggleIcon.classList.replace('bg-blue-500', 'bg-slate-200');
+                toggleIcon.children[0].classList.remove('translate-x-4');
+            }
+        }
+
+        function toggleSlowAudio() {
+            isSlowAudio = !isSlowAudio;
+            const toggleIcon = document.getElementById('toggle-slow-icon');
+            
+            if (isSlowAudio) {
+                // Animate toggle switch to ON
+                toggleIcon.classList.replace('bg-slate-200', 'bg-blue-500');
+                toggleIcon.children[0].classList.add('translate-x-4');
+            } else {
+                // Animate toggle switch to OFF
+                toggleIcon.classList.replace('bg-blue-500', 'bg-slate-200');
+                toggleIcon.children[0].classList.remove('translate-x-4');
+            }
+        }
+
+        // Mobile Sidebar Toggle
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('reading-tools');
+            if (sidebar.classList.contains('hidden')) {
+                sidebar.classList.remove('hidden');
+                sidebar.classList.add('fixed', 'inset-0', 'z-50', 'm-4', 'h-[calc(100vh-2rem)]', 'overflow-y-auto');
+            } else {
+                sidebar.classList.add('hidden');
+                sidebar.classList.remove('fixed', 'inset-0', 'z-50', 'm-4', 'h-[calc(100vh-2rem)]', 'overflow-y-auto');
+            }
+        }
+
+        // Initialize the app on load
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPhrases();
+            
+            // Warm up speech synthesis engine (sometimes requires a user interaction on some browsers, 
+            // but fetching voices helps it initialize smoothly)
+            if (window.speechSynthesis) {
+                window.speechSynthesis.getVoices();
+            }
+        });
+    </script>
+</body>
+</html>
